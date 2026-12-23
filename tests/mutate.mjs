@@ -77,7 +77,8 @@ lines.forEach((line, i) => {
     for (const m of line.matchAll(op.re)) {
       if (op.codeOnly && inLiteral(m.index)) continue;
       if (!op.codeOnly && spans.some(([a, b]) => line[a] === "/" && m.index >= a)) continue; // never mutate comments
-      const replaced = line.slice(0, m.index) + m[0].replace(op.re, op.sub) + line.slice(m.index + m[0].length);
+      // Call op.sub on the match itself: re-running op.re on m[0] alone would lose the text its lookarounds need.
+      const replaced = line.slice(0, m.index) + op.sub(...m) + line.slice(m.index + m[0].length);
       if (replaced === line) continue;
       mutants.push({ line: i + 1, op: op.name, before: line.trim(), after: replaced.trim(), code: [...lines.slice(0, i), replaced, ...lines.slice(i + 1)].join("\n") });
     }

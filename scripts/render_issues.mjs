@@ -74,8 +74,9 @@ export function load() {
   const issues = parseCsv(read("data/issues.csv"));
   const evidence = parseCsv(read("data/evidence.csv"));
   const sources = Object.fromEntries(parseCsv(read("evidence/sources.csv")).map((s) => [s.id, s]));
-  const archive = JSON.parse(read("evidence/archive-verification.json")).rows;
-  return { issues, evidence, sources, archive };
+  const absences = parseCsv(read("data/absences.csv"));
+  const record = JSON.parse(read("evidence/archive-verification.json"));
+  return { issues, evidence, sources, archive: record.rows, absences, archivedAbsences: record.absences };
 }
 
 const split = (s) => (s ? s.split(";").filter(Boolean) : []);
@@ -90,7 +91,7 @@ function archived(archive, k) {
   return ` ([archived copy, ${ts[1]}-${ts[2]}-${ts[3]}](${a.archive_url}))`;
 }
 
-export function render({ issues, evidence, sources, archive = [] }) {
+export function render({ issues, evidence, sources, archive = [], absences = [] }) {
   const problems = issues.filter((i) => Number(i.severity) > 0);
   const bySev = [4, 3, 2, 1].map((s) => `${problems.filter((i) => Number(i.severity) === s).length} at severity ${s}`);
   const lines = [];
@@ -135,6 +136,10 @@ export function render({ issues, evidence, sources, archive = [] }) {
       if (e.type === "quote" || e.type === "html") lines.push(`- ${where}: "${e.evidence}"${arc}`);
       else if (e.type === "link") lines.push(`- ${where}: link "${e.evidence}"${e.target ? ` points to \`${e.target}\`` : ""}${arc}`);
       else lines.push(`- ${where}: ${e.evidence} (\`${e.target}\`)`);
+    }
+    for (const r of absences.filter((x) => x.claim_in === i.id)) {
+      const words = r.not_present.split(";").map((w) => `"${w.replaceAll('"', "")}"`).join(", ");
+      lines.push(`- [${r.source_id}](${sources[r.source_id].url}) ${sources[r.source_id].title}: checked not to contain ${words}`);
     }
     lines.push("");
     lines.push(`Recommendation: ${i.recommendation}`);

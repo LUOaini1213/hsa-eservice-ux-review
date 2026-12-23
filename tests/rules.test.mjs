@@ -293,6 +293,27 @@ test("assess: blockers, Class A, retail-only and re-export paths", () => {
   assert.match(R.resultText(retail), /No dealer's licence/);
 });
 
+test("assess: 'only to end users' plus 'only to re-export' gives both answers for every class", () => {
+  for (const deviceClass of ["A", "B", "C", "D", "unsure"]) {
+    const r = R.assess({ activities: ["retail", "reexport"], acra: "yes", deviceClass });
+    assert.equal(r.product.kind, "sar-reexport", deviceClass);
+    assert.equal(r.product.fee, 280);
+    assert.equal(r.product.tatDays, 14);
+    assert.match(r.product.text, /Special Access Route.*licensed dealer/);
+    assert.deepEqual(r.licences.map((l) => l.key), ["importer", "wholesaler"]);
+    assert.ok(r.warnings.some((w) => /different units/.test(w.text) && /'Bring it into Singapore \(import\)'/.test(w.text)));
+    assert.equal(R.indicativeFees(r), 1110 * 2 + 280);
+  }
+  const mixed = (activities) => R.assess({ ...P1, activities }).warnings.some((w) => /different units/.test(w.text));
+  assert.ok(!mixed(["retail"]) && !mixed(["reexport"]) && !mixed(["retail", "import"]) && !mixed(["retail", "reexport", "import"]));
+  assert.equal(R.assess({ ...P1, activities: ["retail", "reexport", "import"] }).product.kind, "registration");
+  // Not reachable in the page (it asks for at least one activity), but assess() must not throw either.
+  const none = R.assess({ ...P1, activities: [] });
+  assert.equal(none.product.kind, "unknown");
+  assert.match(none.product.text, /what your company will do/);
+  assert.match(R.assess({ ...P1, deviceClass: "unsure" }).product.text, /risk class/);
+});
+
 test("assess: Class C immediate warns about withdrawal, ECR warns that sources differ", () => {
   const app = R.assess({ ...P1, deviceClass: "C", special: "mobileApp", marketed3y: "no" });
   assert.ok(app.warnings.some((w) => w.source === "S28"));

@@ -8,7 +8,9 @@ re-run that check. This script uses public, third-party copies instead:
                                                 # date and write evidence/archives.csv
   python scripts/check_archives.py              # fetch every copy in evidence/archives.csv, look
                                                 # for each quote and link of data/evidence.csv in
-                                                # it and write evidence/archive-verification.json
+                                                # it, check that the words listed in
+                                                # data/absences.csv are not in it, and write
+                                                # evidence/archive-verification.json
 
 Local-only (needs network). Only reads public archive copies; it never asks the archive to
 capture anything. A copy taken before the review shows that the text or link was already
@@ -30,6 +32,7 @@ from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fetch_sources import UA, html_text, links_of, norm  # noqa: E402
+from verify_evidence import absence_rows, words_found  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW_DATE = "20261015"  # copies must be from this day or earlier
@@ -93,7 +96,8 @@ def verify() -> int:
     sources = page_sources()
     archives = list(csv.DictReader(open(ARCHIVES, encoding="utf-8")))
     ev = evidence_rows()
-    out = []
+    absences = [r for r in absence_rows() if r["look_in"] == "text"]
+    out, absent = [], []
     for a in archives:
         sid = a["source_id"]
         src_url = sources[sid]["url"]
@@ -121,15 +125,23 @@ def verify() -> int:
                 found = any(e in norm(t) and (not target or h.split("#")[0].rstrip("/") == target.split("#")[0].rstrip("/")) for t, h in links)
             out.append({"line": r["line"], "issue_id": r["issue_id"], "source_id": sid, "type": r["type"],
                         "archive_url": a["archive_url"], "found": found})
+        for r in (x for x in absences if x["source_id"] == sid):
+            if not text:
+                raise SystemExit(f"{sid}: the archived copy has no text")
+            absent.append({"line": r["line"], "claim_in": r["claim_in"], "source_id": sid, "not_present": r["not_present"],
+                           "archive_url": a["archive_url"], "found": words_found(text, r["not_present"])})
         print(sid, sum(o["found"] for o in out if o["source_id"] == sid), "of", sum(o["source_id"] == sid for o in out), file=sys.stderr)
     out.sort(key=lambda o: o["line"])
+    absent.sort(key=lambda o: o["line"])
     record = {
-        "_note": "Written by scripts/check_archives.py. found=true: the quote, or the link with that text and target, is in the archived copy.",
+        "_note": "Written by scripts/check_archives.py. found=true: the quote, or the link with that text and target, is in the archived copy. absences: words of data/absences.csv; an empty 'found' list means none of them is in the archived copy.",
         "checked_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "rows": out,
+        "absences": absent,
     }
     RECORD.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"{sum(o['found'] for o in out)}/{len(out)} evidence rows found in archived copies", file=sys.stderr)
+    print(f"{sum(not o['found'] for o in absent)}/{len(absent)} absence rows confirmed in archived copies", file=sys.stderr)
     return 0
 
 

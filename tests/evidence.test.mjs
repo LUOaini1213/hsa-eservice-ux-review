@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { load, HEURISTICS, DSS, render, parseCsv } from "../scripts/render_issues.mjs";
 
 const root = new URL("..", import.meta.url);
-const { issues, evidence, sources, archive } = load();
+const { issues, evidence, sources, archive, absences, archivedAbsences } = load();
 const results = JSON.parse(readFileSync(new URL("data/klm/results.json", root), "utf8"));
 const trees = JSON.parse(readFileSync(new URL("evidence/selfhelp-trees.json", root), "utf8"));
 const fmt = (n) => n.toLocaleString("en-SG");
@@ -86,8 +86,70 @@ test("A-03 and the README name only the expedited guides as omitting the past-re
   assert.ok(readFileSync(new URL("README.md", root), "utf8").includes("for the expedited routes (ECR-1, ECR-2 and EDR); the expedited guides omit it"));
 });
 
+// Two issues (A-03, A-05) once said that a page lacks something it has. Every claim of absence now
+// needs a row in data/absences.csv: the page and the words that must not be there.
+const ABSENCE = /\b(no(?!\.)|not|nothing|none|never|neither|nor|without|only|solely|single|sole|omit(s|ted)?|lacks?|missing|cannot|nowhere|unclear)\b/i;
+// Sentences with such a word that do not claim that a page lacks something words can show.
+const NOT_WORD_CLAIMS = {
+  "A-01": ["The only call to action"], // a claim about links: evidence/link-audit.csv lists every link of S03
+  "A-02": ["A link audit of", "Both 404 pages"], // our own audit; evidence/screenshots shows both 404 pages
+  "A-03": ["An applicant who relies", "Corrected on"],
+  "A-04": ["Consequence of choosing", "The Class B immediate guide warns"], // position on the page, not absence
+  "A-05": ["Unclear whether", "Corrected on"],
+  "A-07": ["The April 2026 Quick Guide"], // reports what HSA says
+  "A-15": ["The Class D expedited guide"],
+  "A-18": ["Readers checking"],
+  "B-01": ["The form says that HSA gives", "Clarified on"],
+  "B-07": ["Consent question lets"], // the finding makes the claim, and has the row
+  "P-03": ["The FormSG e-form"],
+};
+
+test("every claim that a page lacks something has a row in data/absences.csv", () => {
+  const unused = new Set(Object.entries(NOT_WORD_CLAIMS).flatMap(([id, list]) => list.map((s) => `${id} ${s}`)));
+  for (const i of issues) {
+    const sentences = [i.title, ...i.finding.split(/(?<=[.!?]["']?)\s+(?=["'A-Z])/)];
+    for (const s of sentences) {
+      const own = s.replace(/(?<![A-Za-z])'[^']*'(?![A-Za-z])/g, ""); // leave out text quoted from HSA
+      if (!ABSENCE.test(own)) continue;
+      const start = (NOT_WORD_CLAIMS[i.id] ?? []).find((x) => s.startsWith(x));
+      if (start) unused.delete(`${i.id} ${start}`);
+      else assert.ok(absences.some((r) => r.claim_in === i.id && (s.includes(r.claim) || r.claim.includes(s))), `${i.id} needs a row in data/absences.csv for: ${s}`);
+    }
+  }
+  assert.deepEqual([...unused], [], "exceptions that no longer match any sentence");
+});
+
+test("absence rows quote a claim that is still made and were checked against the page copies", () => {
+  const v = doc("evidence/verification.txt").split("\n");
+  assert.equal(v[1], `${absences.length}/${absences.length} absence rows verified: none of the listed words is in the page copy.`);
+  for (const [k, r] of absences.entries()) {
+    const i = issues.find((x) => x.id === r.claim_in);
+    const text = i ? [i.title, i.finding, i.recommendation].join("\n") : doc(r.claim_in);
+    assert.ok(text.includes(r.claim), `${r.claim_in} no longer says: ${r.claim}`);
+    assert.ok(r.source_id in sources, r.source_id);
+    assert.ok(["text", "raw"].includes(r.look_in), r.look_in);
+    assert.ok(r.not_present.split(";").every((w) => w.trim().length > 2), r.not_present);
+    assert.ok(v.includes(`PASS absence line ${k + 2} ${r.claim_in} ${r.source_id} ${r.look_in} [${sources[r.source_id].fetched_utc}] ${r.not_present}`), `line ${k + 2} was not verified as it stands`);
+  }
+  // The archive record covers the same rows, for every source that has an archived copy.
+  const url = Object.fromEntries(parseCsv(doc("evidence/archives.csv")).map((a) => [a.source_id, a.archive_url]));
+  const expected = absences.map((r, k) => ({ ...r, line: k + 2 })).filter((r) => r.look_in === "text" && r.source_id in url);
+  assert.deepEqual(archivedAbsences.map(({ line, claim_in, source_id, not_present, archive_url }) => ({ line, claim_in, source_id, not_present, archive_url })),
+    expected.map((r) => ({ line: r.line, claim_in: r.claim_in, source_id: r.source_id, not_present: r.not_present, archive_url: url[r.source_id] })));
+  const confirmed = archivedAbsences.filter((r) => r.found.length === 0).length;
+  assert.ok(readme().includes(`${absences.length} rows, of which ${confirmed} of the ${archivedAbsences.length} that can be checked against archived copies are confirmed there`), "README absence count");
+});
+
+test("A-05 describes the mobile-app criteria as complete", () => {
+  const row = evidence.find((e) => e.issue_id === "A-05" && e.source_id === "S06" && e.evidence.startsWith("Standalone medical mobile applications "));
+  assert.match(row.evidence, /Approved by at least one of our independent reference regulatory agencies/);
+  const a05 = issues.find((i) => i.id === "A-05");
+  assert.ok(a05.finding.includes("Each set is complete"));
+  assert.ok(!/full conditions/.test(a05.recommendation));
+});
+
 test("generated documents are up to date", () => {
-  assert.equal(readFileSync(new URL("review/02-issue-log.md", root), "utf8"), render({ issues, evidence, sources, archive }));
+  assert.equal(readFileSync(new URL("review/02-issue-log.md", root), "utf8"), render({ issues, evidence, sources, archive, absences }));
   const r = spawnSync(process.execPath, [fileURLToPath(new URL("scripts/klm.mjs", root)), "--check"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
 });

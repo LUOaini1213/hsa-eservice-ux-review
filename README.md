@@ -18,9 +18,9 @@ Main results: 26 issues (5 major), led by a "Check device's route" button that o
 1. **The requirements checker that HSA links to cannot be reached.** The Registration overview's "Check device's route" button links to google.com (A-01). The tools page and the result screens of all three self-help tools link to the checker at two URLs that both return 404 (A-02): 51 of 52 risk-classification results, 12 of 18 grouping results and 1 of 3 "is it a medical device" results. A link audit of 560 links on 24 HSA web pages (552 checked over HTTP, 8 mailto links not checked) found 6 failures, all pointing to this checker.
 2. **Route conditions differ between pages, and a wrong choice is costly.** The Registration overview lists "no prior rejection/withdrawal" for the expedited routes (ECR-1, ECR-2 and EDR); the expedited guides omit it, and rules on counting EU and TGA approvals appear only in the guides (A-03). HSA states that an eligibility error on an immediate route forfeits the registration or the fees (A-04).
 3. **Answering "what do I need?" takes 13 pages.** For a Class B importer and wholesaler (persona P1), the current journey needs 30 steps, 19 page loads, 2 dead ends and 9 points of rule interpretation or arithmetic (A-06).
-4. **Dealers report adverse events by emailing a Word form** with a 2 MB limit and no acknowledgement or tracking at submission (B-01). KLM execution time for an initial report is 12 min 36 s before any IMDRF or GMDN look-up, against the form's own "15 minutes" (B-02). The users' FormSG form, by contrast, takes about 2 min 25 s and offers a photo-of-label option (P-03).
+4. **Dealers report adverse events by emailing a Word form** with a 2 MB limit, and HSA's pages mention no immediate acknowledgement or status tracking (B-01). KLM execution time for an initial report is 12 min 36 s before any IMDRF or GMDN look-up, against the form's own "15 minutes" (B-02). The users' FormSG form, by contrast, takes about 2 min 25 s and offers a photo-of-label option (P-03).
 
-26 issues in all (5 major, 11 minor, 10 cosmetic) plus 4 strengths: see the [issue log](review/02-issue-log.md).
+26 issues in all (5 major, 10 minor, 11 cosmetic) plus 4 strengths: see the [issue log](review/02-issue-log.md).
 
 ## Redesign result (persona P1, model estimates)
 
@@ -65,18 +65,20 @@ Re-capturing evidence needs Python 3.11 or later (`pip install -r requirements-c
 ```sh
 python scripts/fetch_sources.py     # fetch sources, hash them, audit links
 python scripts/selfhelp_tree.py     # summarise the self-help decision trees
-python scripts/verify_evidence.py   # check every quote and link in data/evidence.csv
+python scripts/verify_evidence.py   # check every quote, link and claim of absence (data/evidence.csv, data/absences.csv)
 python scripts/check_archives.py    # repeat that check against Internet Archive copies
 python scripts/measure_pages.py     # time the published prototype (data/klm/measured.json, used for its R in the KLM)
 node scripts/screenshots.mjs        # annotated screenshots of the prototype and self-help tools
 ```
 
-Page copies are kept out of the repository (`evidence/snapshots/` is git-ignored), so the capture scripts re-fetch the live pages; results will differ once HSA updates them. Because nobody else can re-run `verify_evidence.py` against the same copies, `check_archives.py` checks the evidence rows against public Wayback Machine copies taken before the review date: 15 of the 18 web pages cited as evidence have such a copy, and 43 of their 48 quote and link rows are found in it (`evidence/archive-verification.json`). The 3 self-help tools have no copy, and the PDF, Word, FormSG and sitemap sources are not covered. `screenshots.mjs` finds Chrome from the `CHROME` variable, else the usual install path on Windows and macOS, else `google-chrome` or `chromium` on PATH; `CDP_PORT` changes its DevTools port (default 9333).
+Page copies are kept out of the repository (`evidence/snapshots/` is git-ignored), so the capture scripts re-fetch the live pages; results will differ once HSA updates them. Because nobody else can re-run `verify_evidence.py` against the same copies, `check_archives.py` checks the evidence rows against public Wayback Machine copies taken before the review date: 15 of the 18 web pages cited as evidence have such a copy, and 44 of their 49 quote and link rows are found in it (`evidence/archive-verification.json`). The 3 self-help tools have no copy, and the PDF, Word, FormSG and sitemap sources are not covered. `screenshots.mjs` finds Chrome from the `CHROME` variable, else the usual install path on Windows and macOS, else `google-chrome` or `chromium` on PATH; `CDP_PORT` changes its DevTools port (default 9333).
 
 ## Engineering checks
 
 - The prototype's rules (`docs/rules.js`) are pure functions shared by the page, the tests and the KLM calculator, so the measured journey is the real one.
-- The mutation check changes the rules one operator, constant or "pages differ" text at a time and fails if any change goes unnoticed. It currently makes 170 mutants and the tests kill all 170 (`node tests/mutate.mjs --list` prints them). During development an earlier version of the rules and operators let 19 of 171 mutants survive, and the tests were strengthened until none did; that run predates the public history. CI also runs the check against a deliberately weak test suite and requires that run to fail.
+- The mutation check changes the rules one operator, constant or "pages differ" text at a time and fails if any change goes unnoticed. It currently makes 198 mutants and the tests kill all 198 (`node tests/mutate.mjs --list` prints them). During development an earlier version of the rules and operators let 19 of 171 mutants survive, and the tests were strengthened until none did; that run predates the public history. CI also runs the check against a deliberately weak test suite and requires that run to fail.
+- `tests/reachable.test.mjs` walks all 100,550 answer sets a user can give and requires a result for each. Before 24 December 2026 six of them stopped the page with an error.
+- Statements that a page does not say something have their own check, because two issues (A-03, A-05) once got this wrong. `data/absences.csv` lists the page and the words that must not be on it: 25 rows, of which 18 of the 18 that can be checked against archived copies are confirmed there. A test fails if an issue makes such a statement without a row. The check finds words, not meanings.
 - CI fails if a generated report is stale or if a number quoted in the issue log, the docs or this README no longer matches the computed results, the link audit, the archive check or the mutant count. It runs on Ubuntu and Windows.
 
 ## Licence
