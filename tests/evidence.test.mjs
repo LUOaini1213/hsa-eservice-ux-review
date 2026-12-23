@@ -74,6 +74,18 @@ test("numbers quoted in the issue log match the computed results", () => {
   assert.ok(a11.includes(`longest path asks ${trees.S18.longestQuestionPath} questions`));
 });
 
+// A-03 once said that the Class B immediate guide omits the past-rejection condition; it states it.
+test("A-03 and the README name only the expedited guides as omitting the past-rejection condition", () => {
+  const quoted = (sid) => evidence.filter((e) => e.issue_id === "A-03" && e.source_id === sid && e.type === "quote").map((e) => e.evidence);
+  const condition = "No rejection/withdrawal of the medical device from any of our independent reference regulatory agencies due to quality, performance or safety issues.";
+  assert.ok(quoted("S06").some((q) => q.startsWith("Condition 2 ") && q.endsWith(condition)), "S06 row quotes the condition under Condition 2");
+  assert.ok(![...quoted("S08"), ...quoted("S10")].some((q) => /reject|withdraw/i.test(q)));
+  const { finding } = issues.find((i) => i.id === "A-03");
+  assert.ok(finding.includes("as a condition for ECR-1, ECR-2 and EDR. The Class C and Class D expedited guides omit it."));
+  assert.ok(finding.includes(`'${condition}'`), "the narrower wording is quoted exactly");
+  assert.ok(readFileSync(new URL("README.md", root), "utf8").includes("for the expedited routes (ECR-1, ECR-2 and EDR); the expedited guides omit it"));
+});
+
 test("generated documents are up to date", () => {
   assert.equal(readFileSync(new URL("review/02-issue-log.md", root), "utf8"), render({ issues, evidence, sources, archive }));
   const r = spawnSync(process.execPath, [fileURLToPath(new URL("scripts/klm.mjs", root)), "--check"], { encoding: "utf8" });

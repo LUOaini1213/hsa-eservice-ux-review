@@ -9,7 +9,7 @@ PASS line 8 A-02 S20 link -> HTTP 404 https://selfhelp.hsa.gov.sg/hsa/mdc/medica
 PASS line 9 A-02 S19 data (checked in CI by tests/evidence.test.mjs) [2026-10-15T08:38:15Z] resultsLinkingToRequirementsTool = 51 of 52 results
 PASS line 10 A-03 S03 quote [2026-10-15T08:37:17Z] No prior rejection/withdrawal by us or any overseas reference regulatory agencies
 PASS line 11 A-03 S03 quote [2026-10-15T08:37:17Z] ECR-2/EDR: Approval from at least two of our overseas reference regulatory agencies No pri
-PASS line 12 A-03 S06 quote [2026-10-15T08:37:28Z] Condition 2 Approved by at least two of our independent reference regulatory agencies .
+PASS line 12 A-03 S06 quote [2026-10-15T08:37:28Z] Condition 2 Approved by at least two of our independent reference regulatory agencies . Th
 PASS line 13 A-03 S06 quote [2026-10-15T08:37:28Z] Note: If your Class B medical device is approved by both EU and TGA, it will only be consi
 PASS line 14 A-03 S08 quote [2026-10-15T08:37:37Z] Approvals from EU and TGA will qualify as independent reference regulatory agency approval
 PASS line 15 A-03 S10 quote [2026-10-15T08:37:45Z] You are eligible to register your Class D medical device via the expedited evaluation rout

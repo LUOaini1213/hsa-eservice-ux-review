@@ -3,8 +3,9 @@
 // Every rule below is transcribed from HSA's public pages as read on 2026-10-15
 // (source IDs refer to evidence/sources.csv). This is an independent concept
 // prototype, not an HSA service and not regulatory advice: where two HSA pages
-// state a condition differently, the rule takes the stricter reading and the
-// result carries a warning so the user can confirm with HSA.
+// state a condition differently, the rule takes the stricter reading. Where a
+// route's guide omits a condition that the overview (S03) lists, the result
+// carries a warning so the user can confirm with HSA.
 //
 // Pure functions only (no DOM), so the same module runs in the browser, in the
 // Node test suite and in the KLM calculator.
@@ -222,7 +223,7 @@ export function eligibleRoutes(a) {
     const t = ROUTE_FEES.B;
     if (app && n >= 1 && clean && neverRejected) add("ibrApp", "immediate", t, { forfeitWarning: true });
     if (n >= 1 && marketed && clean && neverRejected) add("ibr1", "immediate", t, { forfeitWarning: true, marketingHistory: true });
-    if (n >= 2 && clean && neverRejected) add("ibr2", "immediate", t, { forfeitWarning: true, sourcesDiffer: "S03 lists 'no prior rejection/withdrawal' for IBR Condition 2; the Class B immediate guide (S06) does not." });
+    if (n >= 2 && clean && neverRejected) add("ibr2", "immediate", t, { forfeitWarning: true });
     if (n >= 1) add("abridged", "abridged", t);
     add("full", "full", t);
   } else if (a.deviceClass === "C") {

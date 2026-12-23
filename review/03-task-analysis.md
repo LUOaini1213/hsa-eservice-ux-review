@@ -43,7 +43,7 @@ The document count is the same in both journeys by design: the prototype does no
 | # | Decision | Where the answer is | What makes it hard |
 |---|---|---|---|
 | 1 | Which evaluation route? | Registration overview table | Conditions in nested lists in one table; the EU approvals cell alone is 282 words (A-16) |
-| 2 | Does the device meet every immediate-route condition? | Route guide | Conditions differ from the overview (A-03); the forfeiture warning comes last (A-04) |
+| 2 | Does the device meet every immediate-route condition? | Route guide | The past-rejection condition is worded more narrowly than on the overview (A-03); the forfeiture warning comes last (A-04) |
 | 3 | Which documents? | Route guide | Document names link to a generic index (A-09) |
 | 4 | Cost and time of registration? | Fees page | Application fee and route fee on separate rows; no total (A-08) |
 | 5 | Which licences? | Licence application page | Rules spread across prose about importers, wholesalers, manufacturers and end users (A-06) |
@@ -58,7 +58,7 @@ Points where a user is likely to stop, phone or email HSA, or proceed on a wrong
 
 1. **The route checker button (A-01).** The page's only call to action leaves HSA's site. Users who assume HSA's tool is down may stop or turn to consultants.
 2. **The 404 from the tools page and every self-help result (A-02).** The self-help journey that HSA built (is it a device, then risk class, then requirements) breaks at its last step, after the user has already invested 2 to 21 questions.
-3. **Choosing an immediate route (A-03, A-04).** This is the riskiest step: the page a user relies on may omit a condition, and HSA states that a wrong choice forfeits the registration or the fees.
+3. **Choosing an immediate route (A-03, A-04).** This is the riskiest step: the overview does not say that EU and TGA approvals count as one for Class B, and HSA states that a wrong choice forfeits the registration or the fees.
 4. **Access prerequisites.** Applying needs a Corppass administrator to add SHARE as an e-service. That step appears in the Quick Guide PDF, not on the licence or registration guide pages, so a user can prepare documents and then be blocked by their own company's Corppass set-up.
 5. **The 25.8 MB SHARE manual (A-09).** Large on mobile data and slow to search.
 
@@ -87,4 +87,4 @@ A short form (9 entries with the photo option) that keeps typing low (P-03). Two
 
 ## Why Journey A was chosen for the redesign
 
-Journey A has four of the five issues rated 3 (A-01, A-02, A-03, A-06), the largest step and page counts, two dead ends, and a direct financial consequence for a wrong decision. Its fix is also the most self-contained: HSA already publishes every rule needed, and already intends users to have a requirements checker.
+Journey A has four of the five issues rated 3 (A-01, A-02, A-03, A-06), the largest step and page counts, two dead ends, and a direct financial consequence for a wrong immediate-route choice (A-04). Its fix is also the most self-contained: HSA already publishes every rule needed, and already intends users to have a requirements checker.

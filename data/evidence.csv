@@ -9,7 +9,7 @@ A-02,S20,link,check your registration and licensing requirements,https://selfhel
 A-02,S19,data,resultsLinkingToRequirementsTool = 51 of 52 results,evidence/selfhelp-trees.json
 A-03,S03,quote,No prior rejection/withdrawal by us or any overseas reference regulatory agencies,
 A-03,S03,quote,ECR-2/EDR: Approval from at least two of our overseas reference regulatory agencies No prior rejection/withdrawal by us or any overseas reference regulatory agencies,
-A-03,S06,quote,Condition 2 Approved by at least two of our independent reference regulatory agencies .,
+A-03,S06,quote,"Condition 2 Approved by at least two of our independent reference regulatory agencies . These approvals must be on the same medical device labelled use that is intended for the Singapore market. No rejection/withdrawal of the medical device from any of our independent reference regulatory agencies due to quality, performance or safety issues.",
 A-03,S06,quote,"Note: If your Class B medical device is approved by both EU and TGA, it will only be considered one approval.",
 A-03,S08,quote,Approvals from EU and TGA will qualify as independent reference regulatory agency approvals only if devices have been reviewed and approved by the respective agencies and not registered based on the Mutual Recognition Agreement (MRA).,
 A-03,S10,quote,You are eligible to register your Class D medical device via the expedited evaluation route (EDR) if it is currently approved by at least two of our independent reference regulatory agencies .,
