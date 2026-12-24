@@ -1,0 +1,26 @@
+claim_in,claim,source_id,look_in,not_present
+A-03,The Class C and Class D expedited guides omit it.,S08,text,reject;withdraw
+A-03,The Class C and Class D expedited guides omit it.,S10,text,reject;withdraw
+A-03,"Rules on how EU and TGA approvals count (one approval for Class B; not counted if granted via the MRA for Class C/D) appear only in the guides.",S03,text,one approval;mutual recognition;MRA
+A-03,the expedited guides do not say what happens to the application or its fees,S08,text,forfeit;refund;re-apply;withdraw
+A-03,the expedited guides do not say what happens to the application or its fees,S10,text,forfeit;refund;re-apply;withdraw
+A-04,"The overview table and fees page, where users compare routes, do not mention it.",S03,text,forfeit;refund;re-apply
+A-04,"The overview table and fees page, where users compare routes, do not mention it.",S11,text,forfeit;refund;re-apply
+A-05,The guide does not say that meeting one set is enough,S06,text,either;one of the following;any one of;alternative
+A-07,state what is not accepted,S11,text,cheque;PayNow;Stripe;card
+A-08,The page shows no total for a typical case,S11,text,total
+A-13,none of the tools,S21,text,/hsa/mdc
+A-17,Quick Guide link gives no format or size,S02,text,PDF;4 pages
+B-01,The pages reviewed offer dealers no online form and mention no immediate acknowledgement or status tracking.,S16,text,adverse
+B-01,The pages reviewed offer dealers no online form and mention no immediate acknowledgement or status tracking.,S24,text,online;acknowledg;track
+B-01,The pages reviewed offer dealers no online form and mention no immediate acknowledgement or status tracking.,S25,text,online form;track
+B-02,gives no list to gather beforehand,S25,text,checklist;have ready;before you start;what you need
+B-03,the form offers no look-up,S25,text,look-up;lookup;search
+B-04,the mapping to 'Others' is explained only in the guidance pages at the end of the form,S24,text,others
+B-06,Patients at home and GP clinics must choose 'Other' and type something.,S26,text,clinic;at home;general practi
+B-07,no limit on selections,S26,raw,"""validateByValue"":true;""customMax"":1;""customMax"":2"
+B-08,offers only the e-form for healthcare institutions and users,S23,text,dealer
+review/03-task-analysis.md,the overview does not say that EU and TGA approvals count as one for Class B,S03,text,one approval;both EU and TGA
+review/03-task-analysis.md,"The registration guides reviewed only name Corppass as needed, and the licence page does not mention it",S06,text,administrator;e-service
+review/03-task-analysis.md,"The registration guides reviewed only name Corppass as needed, and the licence page does not mention it",S14,text,corppass
+B-02,the preparation list is missing,S25,text,checklist;have ready;before you start;what you need

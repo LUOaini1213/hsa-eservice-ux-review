@@ -4,7 +4,7 @@ Live prototype: <https://luoaini1213.github.io/hsa-eservice-ux-review/> (source 
 
 ## Problem it addresses
 
-HSA already intends applicants to answer "what do I need?" with a requirements checker, and links to it from five places. None of those links works (A-01, A-02). Without it, persona P1 needs 13 pages or files and 9 interpretive decisions (A-06), and can be misled by conditions that differ between pages (A-03).
+HSA already intends applicants to answer "what do I need?" with a requirements checker, and links to it from five places. None of those links works (A-01, A-02). Without it, persona P1 needs 13 pages or files and 9 interpretive decisions (A-06). Applicants for the expedited routes, and those who rely on EU and TGA approvals (such as persona P2), can also be misled by conditions that differ between pages (A-03).
 
 ## What the prototype does
 
@@ -26,7 +26,7 @@ Persona P1 answers 8 questions; a Class A importer answers 3; a retailer answers
 | Decision | Reason | Issue |
 |---|---|---|
 | Ask facts, compute the route | Users know their device's approvals and history; they should not have to interpret route conditions | A-03, A-06 |
-| Stricter reading when pages disagree, with a visible warning | A wrong immediate-route choice is costly; the tool should never be more permissive than any HSA page | A-03, A-04 |
+| Stricter reading when pages disagree, with a visible warning where a guide omits a condition (ECR-1, ECR-2, EDR) | A wrong immediate-route choice is costly; the tool should never be more permissive than any HSA page | A-03, A-04 |
 | Show fees as "application + evaluation" and an indicative first-year total | Removes arithmetic across tables | A-08 |
 | Progress counter shows "of up to N" when later questions depend on answers | Avoids the overstated "of 15" pattern | A-11 |
 | QMS evidence as a plain "one of these" list, documents as a checklist | A checkbox list implies "tick all"; QMS evidence is a choice of one | B-07 (same pattern) |
@@ -38,7 +38,7 @@ Persona P1 answers 8 questions; a Class A importer answers 3; a retailer answers
 
 ## Where the rules come from
 
-`docs/rules.js` holds every rule, fee and document list with the HSA source it was transcribed from (as read on 15 October 2026). The same module drives the page, the unit tests and the KLM calculation, so the measured journey is the real one. A mutation check (`tests/mutate.mjs`) changes the rules one operator or constant at a time and requires the tests to catch every change; a deliberately weak test suite is run in CI to prove the check can fail.
+`docs/rules.js` holds every rule, fee and document list with the HSA source it was transcribed from (as read on 15 October 2026). The same module drives the page, the unit tests and the KLM calculation, so the measured journey is the real one. A mutation check (`tests/mutate.mjs`) changes the rules one operator, constant or "pages differ" text at a time and requires the tests to catch every change; a deliberately weak test suite is run in CI to prove the check can fail.
 
 ## Measured effect (persona P1)
 

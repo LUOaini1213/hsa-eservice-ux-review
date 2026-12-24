@@ -68,10 +68,34 @@ test("Class B: each IBR Condition 1 criterion is required", () => {
 test("Class B: IBR Condition 2 needs two approvals, no safety issue, no rejection (stricter reading)", () => {
   const two = { ...P1, approvals: ["FDA", "HC"], marketed3y: "no" };
   assert.deepEqual(keys(two), ["ibr2", "abridged", "full"]);
-  assert.match(R.eligibleRoutes(two)[0].sourcesDiffer, /S03/);
   assert.deepEqual(keys({ ...two, rejection: "yes" }), ["abridged", "full"]);
   assert.deepEqual(keys({ ...two, safety: "yes" }), ["abridged", "full"]);
   assert.deepEqual(keys({ ...two, marketed3y: "yes" }), ["ibr1", "ibr2", "abridged", "full"]);
+});
+
+// The overview (S03) lists the past-rejection condition for every route below except abridged and full.
+// Only the expedited guides (S08, S10) omit it: the Class B and Class C immediate guides (S06, S28) state it.
+test("only ECR-1, ECR-2 and EDR carry a 'sources differ' text, and it names the right route and guide", () => {
+  const seen = {};
+  const approvals = R.QUESTIONS.find((q) => q.id === "approvals").options.map((o) => o.value).filter((v) => v !== "none");
+  for (const deviceClass of ["B", "C", "D"]) for (const { value: special } of R.optionsFor(R.QUESTIONS.find((q) => q.id === "special"), { deviceClass }))
+    for (let bits = 0; bits < 2 ** approvals.length; bits++) for (const mra of ["no", "yes"]) for (const marketed3y of ["no", "yes"]) for (const safety of ["no", "yes"]) for (const rejection of ["no", "yes"]) {
+      const a = { ...P1, deviceClass, special, approvals: approvals.filter((_, i) => bits & (1 << i)), mra, marketed3y, safety, rejection };
+      for (const r of R.eligibleRoutes(a)) (seen[`${deviceClass} ${r.key}`] ??= new Set()).add(r.sourcesDiffer);
+    }
+  const none = [undefined];
+  assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]])), {
+    "B ibrApp": none, "B ibr1": none, "B ibr2": none, "B abridged": none, "B full": none,
+    "C cImmediateApp": none, "C abridged": none, "C full": none,
+    "C ecr1": ["S03 lists 'no prior rejection/withdrawal' for ECR-1; the Class C expedited guide (S08) does not."],
+    "C ecr2": ["S03 lists 'no prior rejection/withdrawal' for ECR-2; the Class C expedited guide (S08) does not."],
+    "D edr": ["S03 lists 'no prior rejection/withdrawal' for EDR; the Class D expedited guide (S10) does not."],
+    "D abridged": none, "D full": none,
+  });
+  const differ = (a) => R.assess(a).warnings.filter((w) => /pages differ on this route/.test(w.text)).length;
+  assert.equal(differ({ ...P1, approvals: ["FDA", "HC"] }), 0, "no warning on the Class B result, with ibr1 and ibr2 both open");
+  assert.equal(differ({ ...P1, deviceClass: "C", approvals: ["FDA", "HC"] }), 2);
+  assert.equal(differ({ ...P1, deviceClass: "D", approvals: ["FDA", "HC"] }), 1);
 });
 
 test("Class B standalone mobile app: immediate with one approval, no marketing history needed", () => {
@@ -267,6 +291,27 @@ test("assess: blockers, Class A, retail-only and re-export paths", () => {
   assert.equal(R.indicativeFees(rex), 1110 * 2 + 280);
   assert.match(R.resultText(rex), /No product registration|re-export/);
   assert.match(R.resultText(retail), /No dealer's licence/);
+});
+
+test("assess: 'only to end users' plus 'only to re-export' gives both answers for every class", () => {
+  for (const deviceClass of ["A", "B", "C", "D", "unsure"]) {
+    const r = R.assess({ activities: ["retail", "reexport"], acra: "yes", deviceClass });
+    assert.equal(r.product.kind, "sar-reexport", deviceClass);
+    assert.equal(r.product.fee, 280);
+    assert.equal(r.product.tatDays, 14);
+    assert.match(r.product.text, /Special Access Route.*licensed dealer/);
+    assert.deepEqual(r.licences.map((l) => l.key), ["importer", "wholesaler"]);
+    assert.ok(r.warnings.some((w) => /different units/.test(w.text) && /'Bring it into Singapore \(import\)'/.test(w.text)));
+    assert.equal(R.indicativeFees(r), 1110 * 2 + 280);
+  }
+  const mixed = (activities) => R.assess({ ...P1, activities }).warnings.some((w) => /different units/.test(w.text));
+  assert.ok(!mixed(["retail"]) && !mixed(["reexport"]) && !mixed(["retail", "import"]) && !mixed(["retail", "reexport", "import"]));
+  assert.equal(R.assess({ ...P1, activities: ["retail", "reexport", "import"] }).product.kind, "registration");
+  // Not reachable in the page (it asks for at least one activity), but assess() must not throw either.
+  const none = R.assess({ ...P1, activities: [] });
+  assert.equal(none.product.kind, "unknown");
+  assert.match(none.product.text, /what your company will do/);
+  assert.match(R.assess({ ...P1, deviceClass: "unsure" }).product.text, /risk class/);
 });
 
 test("assess: Class C immediate warns about withdrawal, ECR warns that sources differ", () => {

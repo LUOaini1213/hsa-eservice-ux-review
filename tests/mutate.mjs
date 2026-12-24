@@ -47,6 +47,10 @@ const OPERATORS = [
   { name: "slice(1) -> slice(0)", re: /\.slice\(1\)/g, sub: () => ".slice(0)" },
   { name: "routes[0] -> routes[1]", re: /routes\[0\]/g, sub: () => "routes[1]" },
   { name: "sort order flip", re: /\(x\.tatDays \?\? -1\) - \(y\.tatDays \?\? -1\)/g, sub: () => "(y.tatDays ?? -1) - (x.tatDays ?? -1)" },
+  // "HSA pages differ" texts: a missing one, one that names the wrong guide, and one on a route whose guide states the condition.
+  { name: "sourcesDiffer removed", re: /,? sourcesDiffer: "[^"]*"/g, sub: () => "" },
+  { name: "sourcesDiffer names another guide", re: /\(S\d\d\) does not\./g, sub: () => "(S06) does not." },
+  { name: "sourcesDiffer added", re: /add\("(\w+)", "(\w+)", t(?:, \{([^}]*)\})?\)/g, sub: (m, key, fee, extra = "") => (extra.includes("sourcesDiffer") ? m : `add("${key}", "${fee}", t, {${extra ? extra.trimEnd() + "," : ""} sourcesDiffer: "S03 lists 'no prior rejection/withdrawal' for this route; its guide does not." })`) },
 ];
 
 const mutants = [];
@@ -73,7 +77,8 @@ lines.forEach((line, i) => {
     for (const m of line.matchAll(op.re)) {
       if (op.codeOnly && inLiteral(m.index)) continue;
       if (!op.codeOnly && spans.some(([a, b]) => line[a] === "/" && m.index >= a)) continue; // never mutate comments
-      const replaced = line.slice(0, m.index) + m[0].replace(op.re, op.sub) + line.slice(m.index + m[0].length);
+      // Call op.sub on the match itself: re-running op.re on m[0] alone would lose the text its lookarounds need.
+      const replaced = line.slice(0, m.index) + op.sub(...m) + line.slice(m.index + m[0].length);
       if (replaced === line) continue;
       mutants.push({ line: i + 1, op: op.name, before: line.trim(), after: replaced.trim(), code: [...lines.slice(0, i), replaced, ...lines.slice(i + 1)].join("\n") });
     }

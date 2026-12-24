@@ -3,8 +3,9 @@
 // Every rule below is transcribed from HSA's public pages as read on 2026-10-15
 // (source IDs refer to evidence/sources.csv). This is an independent concept
 // prototype, not an HSA service and not regulatory advice: where two HSA pages
-// state a condition differently, the rule takes the stricter reading and the
-// result carries a warning so the user can confirm with HSA.
+// state a condition differently, the rule takes the stricter reading. Where a
+// route's guide omits a condition that the overview (S03) lists, the result
+// carries a warning so the user can confirm with HSA.
 //
 // Pure functions only (no DOM), so the same module runs in the browser, in the
 // Node test suite and in the KLM calculator.
@@ -222,7 +223,7 @@ export function eligibleRoutes(a) {
     const t = ROUTE_FEES.B;
     if (app && n >= 1 && clean && neverRejected) add("ibrApp", "immediate", t, { forfeitWarning: true });
     if (n >= 1 && marketed && clean && neverRejected) add("ibr1", "immediate", t, { forfeitWarning: true, marketingHistory: true });
-    if (n >= 2 && clean && neverRejected) add("ibr2", "immediate", t, { forfeitWarning: true, sourcesDiffer: "S03 lists 'no prior rejection/withdrawal' for IBR Condition 2; the Class B immediate guide (S06) does not." });
+    if (n >= 2 && clean && neverRejected) add("ibr2", "immediate", t, { forfeitWarning: true });
     if (n >= 1) add("abridged", "abridged", t);
     add("full", "full", t);
   } else if (a.deviceClass === "C") {
@@ -363,11 +364,15 @@ export function assess(a) {
   const reexportOnly = acts.length > 0 && acts.every((x) => x === "reexport");
   if (retailOnly) {
     product = { kind: "retail-only", text: "No product registration application from you: buy from licensed dealers and check that Class B, C and D devices are listed on the Singapore Medical Device Register.", source: "S16" };
+  } else if (acts.includes("retail") && !supplies(a)) {
+    // Both "only" answers: they can only be true of different units, so both sets of rules apply (S14, S17).
+    product = { kind: "sar-reexport", text: "Units you import only to re-export: product registration is not mandatory; apply under the Special Access Route for import for re-export. Units you sell to end users: no registration application from you; buy them from a licensed dealer and check that Class B, C and D devices are listed on the Singapore Medical Device Register.", fee: REEXPORT_SAR_FEE, tatDays: 14, source: "S17" };
+    warnings.push({ text: "You chose both 'sell only to end users' and 'import only to re-export'. This result assumes these are different units. If you will import units and sell them in Singapore, even only to end users, go back and also choose 'Bring it into Singapore (import)': those units need registration (Class B, C, D) or notification (Class A). The licences above are for the re-exported units; supply to end users does not need a wholesaler's licence.", source: "S14" });
   } else if (reexportOnly) {
     product = { kind: "sar-reexport", text: "Product registration is not mandatory for import solely for re-export. Apply under the Special Access Route for import for re-export.", fee: REEXPORT_SAR_FEE, tatDays: 14, source: "S17" };
   } else if (a.deviceClass === "A") {
     product = { kind: "notification", text: "Class A devices are exempt from product registration. Manufacturers and importers submit a Product Notification in SHARE before import and keep it up to date.", source: "S27" };
-  } else if (["B", "C", "D"].includes(a.deviceClass)) {
+  } else if (needsRoute(a)) {
     const routes = eligibleRoutes(a);
     product = { kind: "registration", routes, recommended: routes[0], documents: documentsFor(routes[0].key, a.deviceClass), source: "S03" };
     if (routes[0].forfeitWarning) {
@@ -377,7 +382,7 @@ export function assess(a) {
     }
     for (const r of routes) if (r.sourcesDiffer) warnings.push({ text: `HSA pages differ on this route's conditions: ${r.sourcesDiffer} This tool applies the stricter reading; confirm with HSA.`, source: "S03" });
   } else {
-    product = { kind: "unknown", text: "Route depends on the risk class.", source: "S19" };
+    product = { kind: "unknown", text: acts.length > 0 ? "Route depends on the risk class." : "Route depends on what your company will do with the device.", source: "S19" };
   }
 
   const access = [
